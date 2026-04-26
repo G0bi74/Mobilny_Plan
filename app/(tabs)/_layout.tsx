@@ -30,13 +30,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="favorites"
-        options={{
-          title: 'Ulubione',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20, color }}>⭐</Text>,
-        }}
-      />
-      <Tabs.Screen
         name="settings"
         options={{
           title: 'Ustawienia',

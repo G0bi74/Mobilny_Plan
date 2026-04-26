@@ -90,7 +90,7 @@ app/
   index.tsx              Guard — przekierowuje na onboarding / group-picker / (tabs)
   _layout.tsx            Root: QueryClientProvider + GestureHandlerRootView
   onboarding/index.tsx   Wybór profilu (student/prowadzący)
-  group-picker/index.tsx Kreator grup — wybór jednej grupy per przedmiot
+  group-picker/index.tsx Wizualny selektor zajęć — kliknij kafel żeby ukryć z planu
   custom-event/new.tsx   Formularz nowego własnego kafla
   (tabs)/
     _layout.tsx          Tab bar (4 zakładki)
@@ -116,11 +116,11 @@ Kolejne uruchomienia:
 | Store | Plik | Co trzyma |
 |---|---|---|
 | `useUserStore` | `src/store/userStore.ts` | tryb (student/teacher/room), ID i nazwa profilu, flagi onboarding/groupPicker |
-| `useGroupSelectionsStore` | `src/store/groupSelectionsStore.ts` | wybory grup: `Record<subjectKey, SubjectGroupSelection>` |
+| `useEventVisibilityStore` | `src/store/eventVisibilityStore.ts` | `hiddenEventIds: string[]` — ID kafli ukrytych przez użytkownika |
 | `useCustomEventsStore` | `src/store/customEventsStore.ts` | własne kafle `CustomEvent[]` |
 | `useFavoritesStore` | `src/store/favoritesStore.ts` | ulubione plany `FavoriteEntry[]` |
 
-`subjectKey` = `` `${subject}::${type}` `` — unikalny identyfikator przedmiotu+typ
+`ScrapedEvent.id` = `` `${subject}::${typeName}::${day}::${startTime}::${group}` `` — stabilny klucz generowany przez `htmlScraper.ts`
 
 ### Pobieranie danych — HTML scraping (nie JSON API!)
 
@@ -135,9 +135,9 @@ Kolejne uruchomienia:
 ### Scalanie planu (`src/utils/scheduleBuilder.ts`)
 
 Główna logika biznesowa (operuje na `ScrapedEvent[]`):
-1. `groupEventsBySubject(events)` — grupuje po kluczu `subject::typeName`
-2. `filterSelectedEvents(events, selectedGroups)` — jednogruopowe auto-dodaje, wielogrupowe filtruje przez wybory studenta (grupNumber)
-3. `buildScheduleForWeek(events, customEvents, selectedGroups, weekStart)` — scala HTML + customowe, sortuje
+1. `groupEventsBySubject(events)` — grupuje po kluczu `subject::typeName` (pomocnicze)
+2. `filterSelectedEvents(events, hiddenEventIds)` — usuwa zajęcia ukryte przez użytkownika (Set lookup po `ev.id`)
+3. `buildScheduleForWeek(events, customEvents, hiddenEventIds, weekStart)` — scala HTML + customowe, sortuje
 4. `getEntriesForDay(entries, day)` — filtruje na konkretny dzień
 
 ### Parzystość tygodnia
@@ -168,9 +168,20 @@ Custom events mają własny kolor wybrany przez użytkownika z palety 8 kolorów
 
 ## Typy domenowe
 
-### `Activity` (z API)
+### `ScrapedEvent` (z HTML scrapera — główny typ danych planu)
 ```ts
-{ id, subject, type, events: ActivityEvent[], rooms: Room[], teachers: Teacher[], students: StudentYear[] }
+{
+  id: string;          // "subject::typeName::day::startTime::group" — stabilny klucz
+  subject: string;
+  typeName: string;
+  startTime: string;   // "HH:MM"
+  endTime: string;     // "HH:MM"
+  day: number;         // 0=Pon … 4=Pt
+  group: number;       // numer grupy 1-based; 1 gdy brak podziału
+  totalGroups: number; // 1 gdy brak podziału
+  teacher?: string;
+  room?: string;
+}
 ```
 
 ### `ScheduleEntry` (wewnętrzny — używany w UI)
@@ -181,7 +192,7 @@ Custom events mają własny kolor wybrany przez użytkownika z palety 8 kolorów
 ### `CustomEvent` (własne kafle)
 ```ts
 {
-  id: string (uuid),
+  id: string,          // generowany przez generateId() = `${Date.now()}-${Math.random().toString(36).slice(2,9)}`
   title, eventType: 'university'|'sport'|'work'|'other',
   color, startTime, endTime,
   recurrence: { type:'once', date } | { type:'weekly', days:number[] } | { type:'biweekly', days:number[], parity:'even'|'odd' },
@@ -203,11 +214,11 @@ Custom events mają własny kolor wybrany przez użytkownika z palety 8 kolorów
 ## Gotowe funkcjonalności (MVP)
 
 - [x] Onboarding: wybór studenta lub prowadzącego z wyszukiwarką
-- [x] Kreator wyboru grup (progress bar, radio-select, auto-include jednogruopowych)
+- [x] Wizualny selektor zajęć: kliknij kafel żeby ukryć z planu (zakładki dni, dimming, ✓/✕)
 - [x] Widok dzienny planu z nawigacją po tygodniach
 - [x] Modal szczegółów zajęcia (klik w kafel)
 - [x] Własne kafle: jednorazowe, co tydzień, co 2 tygodnie (parzyste/nieparzyste)
 - [x] Formularze z walidacją
 - [x] Persistencja danych (AsyncStorage)
 - [x] Cache planu (TanStack Query 30min/24h)
-- [x] Zmiana profilu i reset wyborów grup z poziomu ustawień
+- [x] Zmiana profilu i reset widoczności zajęć z poziomu ustawień
