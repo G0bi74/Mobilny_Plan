@@ -32,3 +32,21 @@ export function addDays(date: Date, days: number): Date {
   d.setDate(d.getDate() + days);
   return d;
 }
+
+// 0=Pon … 6=Niedz (zgodne z `day` w ScrapedEvent)
+export function getTodayWeekday(date = new Date()): number {
+  return (date.getDay() + 6) % 7;
+}
+
+export function getNowMinutes(date = new Date()): number {
+  return date.getHours() * 60 + date.getMinutes();
+}
+
+export function formatTimeUntil(diffMinutes: number): string {
+  if (diffMinutes < 1) return 'Za chwilę';
+  if (diffMinutes < 60) return `za ${diffMinutes} min`;
+  const h = Math.floor(diffMinutes / 60);
+  const m = diffMinutes % 60;
+  if (m === 0) return `za ${h} h`;
+  return `za ${h} h ${m} min`;
+}

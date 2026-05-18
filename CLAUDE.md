@@ -23,10 +23,11 @@ npx expo export --platform android --output-dir /tmp/test-build
 - Nie dodawaj `react-native-reanimated` do `plugins` w `app.json` — reanimated v3 nie ma `app.plugin.js`
 
 ### Historia problemów z reanimated (ważne!)
-- Zainstalowaliśmy reanimated **v4** przez pomyłkę → wymagał osobnego pakietu `react-native-worklets`, który Metro worker nie mógł rozwiązać
-- Rozwiązanie: downgrade do **reanimated v3.16.2** (kompatybilna z Expo SDK 54)
+- Pierwsza próba: reanimated **v4** padł na braku `react-native-worklets` → tymczasowy downgrade do **v3.16.2**
+- v3.16.2 ZADZIAŁAŁ w Expo Go, ale **NIE BUDOWAŁ** się przez EAS na RN 0.81 z New Architecture (C++ używał starych nagłówków `ShadowViewMutation::parentShadowView` itp.)
+- Finalne rozwiązanie: **reanimated 4.1.7** + osobny pakiet **`react-native-worklets@~0.6.0`**, w babel.config.js plugin to `react-native-worklets/plugin` (nie `react-native-reanimated/plugin`)
 - `babel-preset-expo` musiał być zainstalowany ręcznie jako devDependency (nie było go w projekcie)
-- Wersje kompatybilne z Expo SDK 54: `react-native-reanimated@3.16.2`, `react-native-gesture-handler@2.28.0`, `@react-native-async-storage/async-storage@2.2.0`
+- Wersje kompatybilne z Expo SDK 54 + EAS: `react-native-reanimated@4.1.7`, `react-native-worklets@0.6.1`, `react-native-gesture-handler@2.28.0`, `@react-native-async-storage/async-storage@2.2.0`
 
 ## API UMCS
 
